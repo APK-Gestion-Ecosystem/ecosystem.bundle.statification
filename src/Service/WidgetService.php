@@ -26,21 +26,48 @@ class WidgetService
         $this->client = new S3Client($config);
     }
 
-    public function getWidget(string $widget): ?array
+    public function getWidget(string $widget, ?string $country = null, ?string $locale = null): ?array
     {
-        $key = sprintf(
+        $keys = [];
+
+        if ($country !== null && $locale !== null) {
+            $keys[] = sprintf(
+                'statifications/%s/%s_%s_%s.json',
+                self::WIDGETS_STATIFICATION_KEY,
+                $country,
+                $locale,
+                $widget
+            );
+
+            $keys[] = sprintf(
+                'statifications/%s/%s_%s.json',
+                self::WIDGETS_STATIFICATION_KEY,
+                $locale,
+                $widget
+            );
+        }
+
+        $keys[] = sprintf(
             'statifications/%s/%s.json',
             self::WIDGETS_STATIFICATION_KEY,
             $widget
         );
 
-        if (!$this->client->doesObjectExist($this->bucket, $key)) {
+        $resolvedKey = null;
+        foreach ($keys as $candidateKey) {
+            if ($this->client->doesObjectExist($this->bucket, $candidateKey)) {
+                $resolvedKey = $candidateKey;
+                break;
+            }
+        }
+
+        if ($resolvedKey === null) {
             return null;
         }
 
         $content = $this->client->getObject([
             'Bucket' => $this->bucket,
-            'Key' => $key
+            'Key' => $resolvedKey
         ])->get('Body');
 
         if (!$content) {
