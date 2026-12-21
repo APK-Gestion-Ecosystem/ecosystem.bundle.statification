@@ -24,9 +24,10 @@ class SettingService
     /**
      * @return array{settings: array<string, mixed>, lastModified: ?\DateTimeInterface}|null
      */
-    public function getSettingsWithMetadata(string $locale = 'es', ?string $country = null): ?array
+    public function getSettingsWithMetadata(?string $locale = null, ?string $country = null): ?array
     {
         $resolvedCountry = $country !== null && $country !== '' ? strtolower($country) : 'es';
+        $resolvedLocale = $locale !== null && $locale !== '' ? strtolower($locale) : $resolvedCountry;
         $keys = array_values(array_unique([
             sprintf(
                 'statifications/%s/%s.json',
@@ -70,7 +71,7 @@ class SettingService
                 continue;
             }
 
-            $settings = $decoded[$locale] ?? ($country !== null ? ($decoded[$resolvedCountry] ?? $decoded['es'] ?? null) : null);
+            $settings = $decoded[$resolvedLocale] ?? ($country !== null ? ($decoded[$resolvedCountry] ?? $decoded['es'] ?? null) : null);
             if (!is_array($settings)) {
                 continue;
             }
